@@ -1,0 +1,9 @@
+#!/bin/bash
+# Healthcheck: returns 0 if app responds OK, 1 otherwise
+status=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:8080/health)
+if [ "$status" = "200" ]; then
+    exit 0
+else
+    echo "Healthcheck failed: HTTP $status"
+    exit 1
+fi

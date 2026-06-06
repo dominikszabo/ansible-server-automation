@@ -1,0 +1,20 @@
+---
+- name: Base system configuration
+  hosts: all
+  become: yes
+  roles:
+    - common
+    - hardening
+
+- name: Configure web servers
+  hosts: tag_Name_*webapp*
+  become: yes
+  roles:
+    - nginx
+    - app_deploy
+
+- name: Configure database servers
+  hosts: tag_Name_*database*
+  become: yes
+  roles:
+    - postgresql

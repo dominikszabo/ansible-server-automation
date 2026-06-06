@@ -1,0 +1,35 @@
+---
+- name: Compliance audit
+  hosts: all
+  become: yes
+  tasks:
+    - name: Check SELinux status
+      ansible.builtin.command: getenforce
+      register: selinux_status
+      changed_when: no
+
+    - name: Check firewall status
+      ansible.builtin.command: ufw status verbose
+      register: ufw_status
+      changed_when: no
+
+    - name: Check SSH config
+      ansible.builtin.command: sshd -T
+      register: sshd_config
+      changed_when: no
+
+    - name: Generate audit report
+      ansible.builtin.copy:
+        dest: /tmp/audit-report-{{ ansible_date_time.date }}.txt
+        content: |
+          Host: {{ ansible_hostname }}
+          Date: {{ ansible_date_time.date }}
+
+          SELinux: {{ selinux_status.stdout }}
+          Firewall: {{ ufw_status.stdout }}
+
+          Packages:
+          {% for pkg in ansible_facts.packages %}
+          - {{ pkg }}: {{ ansible_facts.packages[pkg][0].version }}
+          {% endfor %}
+        mode: "0644"

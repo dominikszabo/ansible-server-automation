@@ -1,0 +1,31 @@
+---
+- name: Verify
+  hosts: all
+  become: yes
+  tasks:
+    - name: Check nginx is running
+      ansible.builtin.service:
+        name: nginx
+        state: started
+      register: nginx_status
+
+    - name: Assert nginx is running
+      ansible.builtin.assert:
+        that:
+          - nginx_status.state == "started"
+          - nginx_status.enabled
+
+    - name: Check nginx is listening
+      ansible.builtin.wait_for:
+        port: 80
+        timeout: 5
+
+    - name: Check HTTPS is listening
+      ansible.builtin.wait_for:
+        port: 443
+        timeout: 5
+
+    - name: Check health endpoint
+      ansible.builtin.uri:
+        url: http://localhost/health
+        status_code: 200

@@ -1,0 +1,48 @@
+# {{ ansible_managed }}
+Port {{ ssh_port | default('22') }}
+Protocol 2
+
+HostKey /etc/ssh/ssh_host_rsa_key
+HostKey /etc/ssh/ssh_host_ecdsa_key
+HostKey /etc/ssh/ssh_host_ed25519_key
+
+UsePrivilegeSeparation yes
+
+KeyRegenerationInterval 3600
+ServerKeyBits 1024
+
+SyslogFacility AUTH
+LogLevel INFO
+
+LoginGraceTime 120
+PermitRootLogin {{ ssh_permit_root_login | default('without-password') }}
+StrictModes yes
+
+MaxAuthTries {{ ssh_max_auth_tries | default(6) }}
+MaxSessions {{ ssh_max_sessions | default(10) }}
+
+PubkeyAuthentication yes
+
+IgnoreRhosts yes
+HostbasedAuthentication no
+
+PermitEmptyPasswords no
+PasswordAuthentication {{ ssh_password_authentication | default('yes') }}
+
+ChallengeResponseAuthentication no
+
+KerberosAuthentication no
+GSSAPIAuthentication no
+
+X11Forwarding no
+X11DisplayOffset 10
+
+PrintMotd no
+PrintLastLog yes
+TCPKeepAlive yes
+
+AcceptEnv LANG LC_*
+
+Subsystem sftp /usr/libexec/openssh/sftp-server
+
+UsePAM yes

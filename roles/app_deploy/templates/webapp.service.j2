@@ -1,0 +1,18 @@
+[Unit]
+Description=Web Application
+After=network.target
+
+[Service]
+Type=simple
+User={{ app_user | default('webapp') }}
+WorkingDirectory=/opt/webapp
+ExecStart=/usr/bin/java -jar /opt/webapp/webapp.jar
+Restart=always
+RestartSec=10
+
+Environment=DATABASE_URL=jdbc:postgresql://{{ db_host | default('localhost') }}:5432/{{ app_db_name | default('webapp') }}
+Environment=DATABASE_USER={{ app_db_user | default('webapp') }}
+Environment=DATABASE_PASSWORD={{ app_db_password }}
+
+[Install]
+WantedBy=multi-user.target

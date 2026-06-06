@@ -1,0 +1,26 @@
+---
+dependency:
+  name: galaxy
+  options:
+    requirements-file: requirements.yml
+    roles-path: "${MOLECULE_EPHEMERAL_DIRECTORY}/roles"
+    collections-path: "${MOLECULE_EPHEMERAL_DIRECTORY}/collections"
+driver:
+  name: docker
+platforms:
+  - name: webapp-ubuntu
+    image: geerlingguy/docker-ubuntu2404-ansible:latest
+    pre_build_image: true
+    groups:
+      - all
+provisioner:
+  name: ansible
+  playbooks:
+    converge: converge.yml
+  config_options:
+    defaults:
+      gathering: explicit
+verifier:
+  name: ansible
+  env:
+    ANSIBLE_PYTHON_INTERPRETER: auto_silent

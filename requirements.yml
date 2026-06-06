@@ -1,0 +1,9 @@
+collections:
+  - name: community.aws
+  - name: community.general
+  - name: community.postgresql
+  - name: devsec.hardening
+
+roles:
+  - name: devsec.hardening.os_hardening
+  - name: devsec.hardening.ssh_hardening

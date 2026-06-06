@@ -1,0 +1,16 @@
+---
+plugin: aws_ec2
+regions:
+  - us-east-1
+filters:
+  tag:ProvisionedBy: terraform-aws-webapp
+  instance-state-name: running
+keyed_groups:
+  - key: tags.Environment
+    prefix: env
+  - key: tags.Name
+    prefix: name
+hostnames:
+  - private-dns-name
+compose:
+  ansible_host: private_ip_address

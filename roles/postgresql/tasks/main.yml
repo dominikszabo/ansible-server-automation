@@ -1,0 +1,66 @@
+---
+- name: Install PostgreSQL
+  ansible.builtin.package:
+    name:
+      - postgresql16
+      - postgresql16-server
+    state: present
+
+- name: Initialize PostgreSQL
+  ansible.builtin.command:
+    cmd: /usr/bin/postgresql-16-setup initdb
+    creates: /var/lib/pgsql/16/data/PG_VERSION
+
+- name: Start and enable PostgreSQL
+  ansible.builtin.service:
+    name: postgresql-16
+    state: started
+    enabled: yes
+
+- name: Configure pg_hba.conf
+  ansible.builtin.copy:
+    dest: /var/lib/pgsql/16/data/pg_hba.conf
+    content: |
+      local   all             all                                     peer
+      host    all             all             127.0.0.1/32            scram-sha-256
+      host    all             all             ::1/128                 scram-sha-256
+      host    webapp          webapp          10.0.0.0/8              scram-sha-256
+    owner: postgres
+    group: postgres
+    mode: "0600"
+  notify: restart postgresql
+
+- name: Configure postgresql.conf
+  ansible.builtin.lineinfile:
+    path: /var/lib/pgsql/16/data/postgresql.conf
+    regexp: "^{{ item.param }}"
+    line: "{{ item.param }} = {{ item.value }}"
+  loop:
+    - { param: listen_addresses, value: "'*'" }
+    - { param: max_connections, value: "100" }
+    - { param: shared_buffers, value: "256MB" }
+    - { param: log_connections, value: "on" }
+    - { param: log_disconnections, value: "on" }
+  notify: restart postgresql
+
+- name: Create application database
+  community.postgresql.postgresql_db:
+    name: "{{ app_db_name | default('webapp') }}"
+    state: present
+  become_user: postgres
+
+- name: Create application user
+  community.postgresql.postgresql_user:
+    db: "{{ app_db_name | default('webapp') }}"
+    name: "{{ app_db_user | default('webapp') }}"
+    password: "{{ app_db_password }}"
+    priv: ALL
+    state: present
+  become_user: postgres
+  no_log: true
+
+handlers:
+  - name: restart postgresql
+    ansible.builtin.service:
+      name: postgresql-16
+      state: restarted

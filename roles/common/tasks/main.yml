@@ -1,0 +1,98 @@
+---
+- name: Create admin user
+  ansible.builtin.user:
+    name: "{{ admin_user | default('admin') }}"
+    groups: wheel
+    shell: /bin/bash
+    create_home: yes
+    state: present
+
+- name: Add SSH public key
+  ansible.posix.authorized_key:
+    user: "{{ admin_user | default('admin') }}"
+    key: "{{ lookup('file', '~/.ssh/id_rsa.pub') }}"
+    state: present
+
+- name: Configure sshd
+  ansible.builtin.template:
+    src: sshd_config.j2
+    dest: /etc/ssh/sshd_config
+    owner: root
+    group: root
+    mode: "0600"
+  notify: restart sshd
+
+- name: Install NTP
+  ansible.builtin.package:
+    name: chrony
+    state: present
+
+- name: Start and enable chronyd
+  ansible.builtin.service:
+    name: chronyd
+    state: started
+    enabled: yes
+
+- name: Install fail2ban
+  ansible.builtin.package:
+    name: fail2ban
+    state: present
+
+- name: Configure fail2ban
+  ansible.builtin.copy:
+    dest: /etc/fail2ban/jail.local
+    content: |
+      [DEFAULT]
+      bantime = 3600
+      findtime = 600
+      maxretry = 5
+
+      [sshd]
+      enabled = true
+      port = ssh
+      logpath = %(sshd_log)s
+    owner: root
+    group: root
+    mode: "0644"
+  notify: restart fail2ban
+
+- name: Start and enable fail2ban
+  ansible.builtin.service:
+    name: fail2ban
+    state: started
+    enabled: yes
+
+- name: Enable UFW
+  community.general.ufw:
+    state: enabled
+    policy: deny
+    direction: incoming
+
+- name: Allow SSH through UFW
+  community.general.ufw:
+    rule: allow
+    port: ssh
+    proto: tcp
+
+- name: Allow HTTP through UFW
+  community.general.ufw:
+    rule: allow
+    port: http
+    proto: tcp
+
+- name: Allow HTTPS through UFW
+  community.general.ufw:
+    rule: allow
+    port: https
+    proto: tcp
+
+handlers:
+  - name: restart sshd
+    ansible.builtin.service:
+      name: sshd
+      state: restarted
+
+  - name: restart fail2ban
+    ansible.builtin.service:
+      name: fail2ban
+      state: restarted

@@ -1,0 +1,63 @@
+---
+- name: Create application directory
+  ansible.builtin.file:
+    path: /opt/webapp
+    state: directory
+    owner: "{{ app_user | default('webapp') }}"
+    group: "{{ app_user | default('webapp') }}"
+    mode: "0755"
+
+- name: Deploy application artifact
+  ansible.builtin.get_url:
+    url: "{{ artifact_url }}"
+    dest: /opt/webapp/webapp.jar
+    owner: "{{ app_user | default('webapp') }}"
+    group: "{{ app_user | default('webapp') }}"
+    mode: "0644"
+  when: artifact_url is defined
+
+- name: Create application user
+  ansible.builtin.user:
+    name: "{{ app_user | default('webapp') }}"
+    system: yes
+    shell: /sbin/nologin
+    create_home: no
+    state: present
+
+- name: Install systemd unit
+  ansible.builtin.template:
+    src: webapp.service.j2
+    dest: /etc/systemd/system/webapp.service
+    owner: root
+    group: root
+    mode: "0644"
+  notify: restart webapp
+
+- name: Create healthcheck script
+  ansible.builtin.template:
+    src: healthcheck.sh.j2
+    dest: /opt/webapp/healthcheck.sh
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Enable and start webapp
+  ansible.builtin.service:
+    name: webapp
+    state: started
+    enabled: yes
+
+- name: Wait for healthcheck
+  ansible.builtin.uri:
+    url: http://localhost:8080/health
+    status_code: 200
+  register: result
+  until: result.status == 200
+  retries: 10
+  delay: 3
+
+handlers:
+  - name: restart webapp
+    ansible.builtin.service:
+      name: webapp
+      state: restarted
